@@ -515,7 +515,7 @@ jobs:
 
           ## fwupdate 在线升级
 
-          固件已内置 `fwupdate` + `luci-app-fwupdate`，指向本仓库 `Kikoch/Openwrt-Actions`，
+          固件已内置 `fwupdate` + `luci-app-fwupdate`，指向本仓库 `Kikoch/ZWRT-Actions`，
           设备匹配关键字 `${{ env.EXPECT_BOARD }}`。本 Release 附带 fwupdate 专用镜像：
 
           - `${{ env.FWUPDATE_ASSET }}`（与 `*-squashfs-sysupgrade.itb` 字节完全一致，仅改名为 fwupdate 要求的 `-r<N>-<hash>.bin` 格式）
@@ -530,7 +530,7 @@ jobs:
 
           ## 用户态 APK 源（不关联内核）
 
-          `https://kikoch.github.io/Openwrt-Actions/packages/${{ inputs.device }}/packages.adb`
+          `https://kikoch.github.io/ZWRT-Actions/packages/${{ inputs.device }}/packages.adb`
 
           本源只包含本次同签名、无 `kmod-*`/`kernel` 依赖的用户态 APK，设备 `/etc/apk/keys/public-key.pem`
           已内置对应公钥，可直接 `apk update && apk add <包名>` / `apk upgrade <包名>`。
@@ -539,7 +539,7 @@ jobs:
           ## 专属 kmod 源（all_kmods=${{ inputs.all_kmods }}）
 
           ${{ inputs.all_kmods == 'yes' && format('本次以 `CONFIG_ALL_KMODS=y` 编译，全部可编译 `kmod-*` 已打包为同签名、同 vermagic 的独立 APK（共 {0} 个）。', env.KMOD_FEED_COUNT) || '本次未开启 `all_kmods`，固件仍为 Lite 精简版；如需全部内核模块，手动派发时选择 `all_kmods=yes` 生成专属 kmod 源。' }}
-          ${{ inputs.all_kmods == 'yes' && format('kmod 源：`https://kikoch.github.io/Openwrt-Actions/kmod/{0}/packages.adb`（设备 `customfeeds.list` 已自动加入，`apk update && apk add <kmod-包名>` 即可按需安装）。', inputs.device) || '' }}
+          ${{ inputs.all_kmods == 'yes' && format('kmod 源：`https://kikoch.github.io/ZWRT-Actions/kmod/{0}/packages.adb`（设备 `customfeeds.list` 已自动加入，`apk update && apk add <kmod-包名>` 即可按需安装）。', inputs.device) || '' }}
 
           ## 分区与首刷
 

@@ -50,7 +50,7 @@ for i in 1 2 3 4 5; do
     -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
     commit -q -m "chore(kmod-feed): ${DEVICE} @ ${SOURCE_REF:-unknown}"
   if git -C "$WORK" push -q origin HEAD:refs/heads/gh-pages 2>"$ERR_DIR/push.err"; then
-    echo "kmod feed 已发布: https://kikoch.github.io/Openwrt-Actions/kmod/${DEVICE}/packages.adb"
+    echo "kmod feed 已发布: https://kikoch.github.io/ZWRT-Actions/kmod/${DEVICE}/packages.adb"
     exit 0
   fi
   echo "::warning::push 第 $i 次失败，重试: $(sanitize_err "$ERR_DIR/push.err")"
