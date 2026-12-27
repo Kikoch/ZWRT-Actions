@@ -554,6 +554,8 @@ jobs:
       if: (inputs.release == 'no' || steps.create_release.outcome == 'success') && steps.apk_feed.outcome == 'success' && !cancelled()
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        BASE_REF: ${{ env.SOURCE_REF }}
+        UPSTREAM_HEAD: ${{ env.SOURCE_REF }}
       run: |
         set -euo pipefail
         bash "$GITHUB_WORKSPACE/scripts/publish-apk-feed.sh"
