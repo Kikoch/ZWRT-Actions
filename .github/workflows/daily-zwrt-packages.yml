@@ -28,7 +28,7 @@ on:
         type: choice
         options: [all, g7615v2, g7615av5, f7005mv3]
       upstream_ref:
-        description: 覆盖上游 HEAD ref (留空=fxfall/ZWRT next)
+        description: 覆盖上游 HEAD ref (留空=fxfall/ZWRT master)
         required: false
         default: ''
       force:
@@ -47,7 +47,7 @@ concurrency:
 
 env:
   UPSTREAM_REPO: fxfall/ZWRT
-  UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || 'next' }}
+  UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || 'master' }}
   TZ: Asia/Shanghai
 
 jobs:
@@ -325,7 +325,7 @@ jobs:
         steps.base.outputs.skip != 'true' &&
         steps.publish.outcome == 'success' &&
         github.event.inputs.upstream_ref != '' &&
-        github.event.inputs.upstream_ref != 'next'
+        github.event.inputs.upstream_ref != 'master'
       env:
         GH_TOKEN: ${{ github.token }}
       shell: bash

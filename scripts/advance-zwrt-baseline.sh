@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 在构建/日更完整发布成功后推进 ZWRT 上游权威基线。
 #
-# 只有真正产出并发布了对应产物的 run 才能推进 refs/zwrt-next.last-built-ref；
+# 只有真正产出并发布了对应产物的 run 才能推进 refs/zwrt-master.last-built-ref；
 # 派发失败或构建失败时基线保持不动，下一轮 auto-track 会自动重试。
 # 三条设备线并发写同一文件，靠 fetch + rebase 重试收敛到同一个 SHA。
 #
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 SHA="${1:?HEAD_SHA 必填}"
-STATE="refs/zwrt-next.last-built-ref"
+STATE="refs/zwrt-master.last-built-ref"
 WORK="${RUNNER_TEMP:-/tmp}/zwrt-baseline"
 
 command -v gh >/dev/null || { echo "::error::缺少 gh CLI" >&2; exit 1; }
@@ -34,7 +34,7 @@ for i in 1 2 3 4 5; do
   fi
   printf '%s\n' "$SHA" > "$STATE"
   git add "$STATE"
-  git commit -q -m "chore: advance ZWRT next baseline to ${SHA} [skip ci]"
+  git commit -q -m "chore: advance ZWRT master baseline to ${SHA} [skip ci]"
   if git push -q origin HEAD:main; then
     echo "基线已推进到 $SHA"
     exit 0

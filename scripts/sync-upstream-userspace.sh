@@ -19,17 +19,24 @@ TOPDIR="${TOPDIR:-/workdir/openwrt}"
 TMP="$(mktemp)"
 trap 'rm -f "$TMP" "$TMP.all" "$TMP.removed" "$TMP.updated"' EXIT
 
-gh api --paginate \
-  "repos/${UPSTREAM_REPO}/compare/${BASE_REF}...${HEAD_REF}?per_page=100" \
-  --jq '.files[]? | "\(.status)\t\(.filename)"' > "$TMP.all"
+# 直接用本地 git 树比对，绕开 GitHub compare API 的 300 文件上限
+# （上游大跨度更新 / 分支重写时 compare 会截断，不能用来同步用户态包）。
+cd "$TOPDIR"
+git fetch -q origin "$HEAD_REF"
+git cat-file -e "${BASE_REF}^{commit}" || {
+  echo "::error::本地缺少 BASE_REF ${BASE_REF} 的 commit 对象" >&2
+  exit 1
+}
+git cat-file -e 'FETCH_HEAD^{commit}' || {
+  echo "::error::上游 HEAD_REF ${HEAD_REF} 不是有效 commit" >&2
+  exit 1
+}
+# --no-renames：把重命名拆成 A/D，避免漏掉旧路径删除；
+# 输出格式 "status\tpath"，与下游 awk / checkout 逻辑一致。
+git diff --no-renames --name-status "$BASE_REF" FETCH_HEAD > "$TMP.all"
 
 ALL_COUNT=$(wc -l < "$TMP.all")
-# GitHub compare API 的 files 数组最多 300 项且不支持按文件分页；
-# 达到上限说明可能漏掉后面的用户态包，必须中止，不能产出残缺 APK feed。
-if [ "$ALL_COUNT" -ge 300 ]; then
-  echo "::error::compare 文件数达到 GitHub API 300 上限（$ALL_COUNT），无法保证用户态包同步完整，中止" >&2
-  exit 1
-fi
+echo "本地树比对: ${BASE_REF:0:12} -> ${HEAD_REF:0:12}（总 $ALL_COUNT 个文件变更，无 API 上限）"
 
 awk -F '\t' '$2 ~ /^package\// && $2 !~ /^package\/kernel\//' "$TMP.all" > "$TMP"
 
@@ -38,17 +45,15 @@ if [ "$COUNT" -eq 0 ]; then
   echo "无用户态 package/ 变更（组件更新全部来自 feeds）"
 else
   echo "同步 $COUNT 个用户态包文件变更（BASE ${BASE_REF:0:12} -> HEAD ${HEAD_REF:0:12}）"
-  cd "$TOPDIR"
-  git fetch -q origin "$HEAD_REF"
-  # 用 FETCH_HEAD 而非 "$HEAD_REF"：HEAD_REF 可能是分支名（next/master），
-  # 本地无同名分支时 `git checkout next -- path` 会失败；FETCH_HEAD 对分支/SHA/tag 均有效。
+  # 用 FETCH_HEAD 而非 "$HEAD_REF"：HEAD_REF 可能是分支名（master/tag），
+  # 本地无同名分支时 `git checkout master -- path` 会失败；FETCH_HEAD 对分支/SHA/tag 均有效。
   # 路径含空格/特殊字符时用 -z 流处理；这里先把 removed 与 updated 分开
   : > "$TMP.removed"
   : > "$TMP.updated"
   while IFS="$(printf '\t')" read -r status path; do
     [ -z "$path" ] && continue
     case "$status" in
-      removed) printf '%s\n' "$path" >> "$TMP.removed" ;;
+      removed|D) printf '%s\n' "$path" >> "$TMP.removed" ;;
       *)       printf '%s\n' "$path" >> "$TMP.updated" ;;
     esac
   done < "$TMP"

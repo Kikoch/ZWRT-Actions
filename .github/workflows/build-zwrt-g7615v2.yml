@@ -1,6 +1,6 @@
 # g7615v2 编译线 wrapper（2026-12-19 抽取公共骨架后）。
 # 触发条件、dispatch 输入保留在本文件；构建逻辑在 _zwrt-build.yml。
-# 默认 pin 不再写死：resolve job 从 refs/zwrt-next.last-built-ref 读取，与 auto-track 同步；
+# 默认 pin 不再写死：resolve job 从 refs/zwrt-master.last-built-ref 读取，与 auto-track 同步；
 # 手动/自动显式传 source_ref 时优先用 source_ref。
 # 注意：_zwrt-build.yml 只在本线（V2）的 push.paths 里，改共用骨架会触发
 # 本线验证构建；另两条线不重复触发，避免三路 3h 编译浪费算力。
@@ -12,7 +12,7 @@ name: Build ZWRT G7615V2
   workflow_dispatch:
     inputs:
       source_ref:
-        description: ZWRT 源码 ref (留空=跟随 refs/zwrt-next.last-built-ref)
+        description: ZWRT 源码 ref (留空=跟随 refs/zwrt-master.last-built-ref)
         required: false
         default: ''
       wifi:
@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          STATE=refs/zwrt-next.last-built-ref
+          STATE=refs/zwrt-master.last-built-ref
           REF="$(tr -d '[:space:]' < "$STATE")"
           [ -n "$REF" ] || { echo "::error::$STATE 为空" >&2; exit 1; }
           echo "默认 pin 跟随基线: $REF"

@@ -1,13 +1,13 @@
-# ZWRT next 上游跟踪调度器（内核/组件分流，2026-12-27 重构）
+# ZWRT master 上游跟踪调度器（内核/组件分流，2026-12-27 重构）
 #
 # 目标：设备平时靠 apk upgrade 跟上游最新，只有内核变了才整包 sysupgrade。
 #
 # 每个调度周期：
-#   1. 读 fxfall/ZWRT next HEAD，与 refs/zwrt-next.last-built-ref 比对；无变化跳过
+#   1. 读 fxfall/ZWRT master HEAD，与 refs/zwrt-master.last-built-ref 比对；无变化跳过
 #   2. 用 scripts/check-kernel-delta.sh 判定 BASE..HEAD 是否命中内核/平台路径
 #      - KERNEL_CHANGED=yes -> 派发三条设备基础固件构建（内核/驱动随固件整包升级）
 #      - KERNEL_CHANGED=no  -> 不编固件，派发 daily-zwrt-packages.yml 输出新组件 APK
-#   3. 基线 refs/zwrt-next.last-built-ref 由**构建线完整发布成功后**回写
+#   3. 基线 refs/zwrt-master.last-built-ref 由**构建线完整发布成功后**回写
 #      （scripts/advance-zwrt-baseline.sh）；派发失败或编译失败都不推进，
 #      下一轮自动重试，避免静默丢构建。
 #
@@ -16,7 +16,7 @@
 #
 # cron 是 UTC。19:00 UTC = 北京时间次日 03:00；
 # PonWrt 追新在 19:05 UTC (03:05)，两条同窗口错峰 5 分钟，避免同时 push main。
-name: Auto-track ZWRT next (kernel / userspace split)
+name: Auto-track ZWRT master (kernel / userspace split)
 
 on:
   schedule:
@@ -28,7 +28,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: auto-track-zwrt-next
+  group: auto-track-zwrt-master
   cancel-in-progress: false
 
 jobs:
@@ -40,15 +40,15 @@ jobs:
         with:
           ref: main
 
-      - name: Compare upstream next HEAD with baseline
+      - name: Compare upstream master HEAD with baseline
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          STATE=refs/zwrt-next.last-built-ref
-          HEAD_SHA=$(gh api repos/fxfall/ZWRT/commits/next --jq '.sha')
+          STATE=refs/zwrt-master.last-built-ref
+          HEAD_SHA=$(gh api repos/fxfall/ZWRT/commits/master --jq '.sha')
           BASE_SHA=$(tr -d '[:space:]' < "$STATE" 2>/dev/null || true)
           echo "upstream_head=$HEAD_SHA"
           echo "baseline=$BASE_SHA"
