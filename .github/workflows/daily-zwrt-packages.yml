@@ -65,11 +65,17 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           WANT: ${{ github.event.inputs.device }}
         run: |
-          ALL='["g7615v2","g7615av5","f7005mv3"]'
+          ALL='[
+            {"device":"g7615v2","config_file":"configs/zwrt-g7615v2/zwrt-g7615v2-extra.config","wifi":"mt76","board_patch":"scripts/board-patch-g7615v2.sh"},
+            {"device":"g7615av5","config_file":"configs/zwrt-g7615av5/zwrt-g7615av5-extra.config","wifi":"mt76","board_patch":"scripts/board-patch-g7615av5.sh"},
+            {"device":"f7005mv3","config_file":"configs/zwrt-f7005mv3/zwrt-f7005mv3-extra.config","wifi":"none","board_patch":""}
+          ]'
+          # matrix.include 带 device 键会把未选中的设备追加为新组合，
+          # 所以 resolve 直接产出完整对象数组，dispatch 单设备才真正只跑一台。
           if [ "$EVENT_NAME" = "schedule" ] || [ -z "$WANT" ] || [ "$WANT" = "all" ]; then
-            echo "matrix=$ALL" >> "$GITHUB_OUTPUT"
+            echo "matrix=$(python3 -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1]), separators=(",", ":")))' "$ALL")" >> "$GITHUB_OUTPUT"
           else
-            echo "matrix=[\"$WANT\"]" >> "$GITHUB_OUTPUT"
+            echo "matrix=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); print(json.dumps([x for x in a if x["device"]==sys.argv[2]], separators=(",", ":")))' "$ALL" "$WANT")" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -78,21 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 3
-      matrix:
-        device: ${{ fromJSON(needs.resolve.outputs.matrix) }}
-        include:
-          - device: g7615v2
-            config_file: configs/zwrt-g7615v2/zwrt-g7615v2-extra.config
-            wifi: mt76
-            board_patch: scripts/board-patch-g7615v2.sh
-          - device: g7615av5
-            config_file: configs/zwrt-g7615av5/zwrt-g7615av5-extra.config
-            wifi: mt76
-            board_patch: scripts/board-patch-g7615av5.sh
-          - device: f7005mv3
-            config_file: configs/zwrt-f7005mv3/zwrt-f7005mv3-extra.config
-            wifi: none
-            board_patch: ''
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     steps:
     - name: Checkout
       uses: actions/checkout@v5
