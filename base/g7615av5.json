@@ -1,6 +1,6 @@
 {
   "apk_feed": "https://kikoch.github.io/ZWRT-Actions/packages/g7615av5/packages.adb",
-  "base_ref": "c08d867fecbd491fc067a5909d7cd0766b66f4db",
+  "base_ref": "34849a2ca2b4b5a0ff3e16bd7a4d98f2db58f8e0",
   "core_libs": {
     "libjson-c5": {
       "provides": [
@@ -20,26 +20,26 @@
       "provides": [
         "libopenssl-conf-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libopenssl-devcrypto": {
       "provides": [
         "libopenssl-devcrypto-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libopenssl-legacy": {
       "provides": [
         "libopenssl-legacy-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libopenssl3": {
       "provides": [
         "libopenssl",
         "libopenssl-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libubox20260213": {
       "provides": [
@@ -225,7 +225,7 @@
     "kmod-nls-cp437",
     "kmod-nls-iso8859-1",
     "kmod-nls-utf8",
-    "kmod-npu-tun",
+    "kmod-nnp",
     "kmod-phylink",
     "kmod-ppp",
     "kmod-pppoe",
@@ -236,6 +236,7 @@
     "kmod-scsi-core",
     "kmod-sit",
     "kmod-slhc",
+    "kmod-spi-zx279133-ssp",
     "kmod-tcp-bbr",
     "kmod-thermal",
     "kmod-tls",
@@ -263,10 +264,7 @@
     "kmod-wireguard",
     "kmod-xfrm-interface",
     "kmod-zram",
-    "kmod-zte-direct-ge",
-    "kmod-zte-fnoffload",
-    "kmod-zte-npu",
-    "kmod-zte-npu-pon",
+    "kmod-zte-nnp-wed",
     "kmod-zte-zx279201",
     "libatomic1",
     "libblobmsg-json20260213",
@@ -327,6 +325,7 @@
     "luci-i18n-fwupdate-zh-cn",
     "luci-i18n-package-manager-zh-cn",
     "luci-i18n-zmesh-zh-cn",
+    "luci-i18n-zte-fttr-zh-cn",
     "luci-i18n-zte-oc-zh-cn",
     "luci-i18n-zte-pon-zh-cn",
     "luci-i18n-zte-sqm-zh-cn",
@@ -347,6 +346,7 @@
     "nand-utils",
     "netifd",
     "nftables-json",
+    "nnp-firmware",
     "npu-qos",
     "odhcp6c",
     "odhcpd-ipv6only",
@@ -409,6 +409,7 @@
     "zte-client-limits",
     "zte-core",
     "zte-fttrd",
+    "zte-nnp-wed-diag",
     "zte-pon-tools",
     "zte-wan-ports",
     "zte-wlan-caldata",
@@ -416,5 +417,5 @@
   ],
   "kernel_release": "7.3.10",
   "libc_version": "1.2.5-r5",
-  "revision": "r38569+621-7e5ef9ddf2"
+  "revision": "r39305-34849a2ca2"
 }
