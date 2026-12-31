@@ -84,7 +84,10 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 3
-      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+      matrix:
+        # 直接用表达式替换整个 matrix 映射时，GitHub Actions 会跳过全部 build job
+        # 并把 run 判为 failure；改为 include 接收完整对象数组，且不追加未选设备。
+        include: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     steps:
     - name: Checkout
       uses: actions/checkout@v5
