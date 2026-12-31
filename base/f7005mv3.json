@@ -1,6 +1,6 @@
 {
   "apk_feed": "https://kikoch.github.io/ZWRT-Actions/packages/f7005mv3/packages.adb",
-  "base_ref": "c08d867fecbd491fc067a5909d7cd0766b66f4db",
+  "base_ref": "34849a2ca2b4b5a0ff3e16bd7a4d98f2db58f8e0",
   "core_libs": {
     "libjson-c5": {
       "provides": [
@@ -20,26 +20,20 @@
       "provides": [
         "libopenssl-conf-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libopenssl-devcrypto": {
       "provides": [
         "libopenssl-devcrypto-any"
       ],
-      "version": "3.5.10-r1"
-    },
-    "libopenssl-legacy": {
-      "provides": [
-        "libopenssl-legacy-any"
-      ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libopenssl3": {
       "provides": [
         "libopenssl",
         "libopenssl-any"
       ],
-      "version": "3.5.10-r1"
+      "version": "3.5.10-r2"
     },
     "libubox20260213": {
       "provides": [
@@ -118,22 +112,15 @@
     "kmod-crypto-cmac",
     "kmod-crypto-crc32c",
     "kmod-crypto-ctr",
-    "kmod-crypto-deflate",
     "kmod-crypto-des",
     "kmod-crypto-ecb",
     "kmod-crypto-echainiv",
-    "kmod-crypto-essiv",
     "kmod-crypto-gcm",
     "kmod-crypto-geniv",
     "kmod-crypto-gf128",
     "kmod-crypto-ghash",
     "kmod-crypto-hash",
     "kmod-crypto-hmac",
-    "kmod-crypto-kpp",
-    "kmod-crypto-lib-chacha20",
-    "kmod-crypto-lib-chacha20poly1305",
-    "kmod-crypto-lib-curve25519",
-    "kmod-crypto-lib-poly1305",
     "kmod-crypto-manager",
     "kmod-crypto-md5",
     "kmod-crypto-null",
@@ -144,8 +131,6 @@
     "kmod-crypto-sha3",
     "kmod-crypto-sha512",
     "kmod-crypto-user",
-    "kmod-dax",
-    "kmod-dm",
     "kmod-gpio-button-hotplug",
     "kmod-gre",
     "kmod-gre6",
@@ -155,36 +140,20 @@
     "kmod-inet-diag",
     "kmod-ip6-tunnel",
     "kmod-ipip",
-    "kmod-ipsec",
-    "kmod-ipsec4",
-    "kmod-ipsec6",
-    "kmod-ipt-conntrack",
-    "kmod-ipt-conntrack-extra",
-    "kmod-ipt-core",
-    "kmod-ipt-ipopt",
-    "kmod-ipt-ipset",
     "kmod-iptunnel",
     "kmod-iptunnel4",
     "kmod-iptunnel6",
-    "kmod-keys-encrypted",
-    "kmod-keys-trusted",
     "kmod-lib-crc-ccitt",
     "kmod-lib-crc32c",
     "kmod-lib-lzo",
-    "kmod-lib-zlib-deflate",
-    "kmod-lib-zlib-inflate",
     "kmod-libphy",
-    "kmod-loop",
-    "kmod-macsec",
     "kmod-macvlan",
     "kmod-mdio-netlink",
     "kmod-mppe",
-    "kmod-nf-conncount",
     "kmod-nf-conntrack",
     "kmod-nf-conntrack-netlink",
     "kmod-nf-conntrack6",
     "kmod-nf-flow",
-    "kmod-nf-ipt",
     "kmod-nf-log",
     "kmod-nf-log6",
     "kmod-nf-nat",
@@ -195,7 +164,6 @@
     "kmod-nf-socket",
     "kmod-nf-tproxy",
     "kmod-nfnetlink",
-    "kmod-nft-compat",
     "kmod-nft-core",
     "kmod-nft-fib",
     "kmod-nft-fullcone",
@@ -205,20 +173,16 @@
     "kmod-nft-tproxy",
     "kmod-nft-xfrm",
     "kmod-nls-base",
-    "kmod-npu-tun",
+    "kmod-nnp",
     "kmod-phylink",
     "kmod-ppp",
     "kmod-pppoe",
     "kmod-pppox",
-    "kmod-pps",
-    "kmod-ptp",
-    "kmod-random-core",
     "kmod-scsi-core",
     "kmod-sit",
     "kmod-slhc",
     "kmod-tcp-bbr",
     "kmod-tls",
-    "kmod-tpm",
     "kmod-tun",
     "kmod-udptunnel4",
     "kmod-udptunnel6",
@@ -228,13 +192,7 @@
     "kmod-usb-storage",
     "kmod-usb-storage-uas",
     "kmod-vxlan",
-    "kmod-wireguard",
-    "kmod-xfrm-interface",
     "kmod-zram",
-    "kmod-zte-direct-ge",
-    "kmod-zte-fnoffload",
-    "kmod-zte-npu",
-    "kmod-zte-npu-pon",
     "libblobmsg-json20260213",
     "libbpf1",
     "libc",
@@ -299,8 +257,6 @@
     "luci-proto-gre",
     "luci-proto-ipv6",
     "luci-proto-ppp",
-    "luci-proto-wireguard",
-    "luci-proto-xfrm",
     "luci-theme-bootstrap",
     "luci-theme-design",
     "mdio-tools",
@@ -308,6 +264,7 @@
     "nand-utils",
     "netifd",
     "nftables-json",
+    "nnp-firmware",
     "npu-qos",
     "odhcp6c",
     "odhcpd-ipv6only",
@@ -351,8 +308,6 @@
     "urandom-seed",
     "urngd",
     "usign",
-    "wireguard-tools",
-    "xfrm",
     "zlib",
     "zram-swap",
     "zte-client-limits",
@@ -363,5 +318,5 @@
   ],
   "kernel_release": "7.3.10",
   "libc_version": "1.2.5-r5",
-  "revision": "r38569+621-7e5ef9ddf2"
+  "revision": "r39305-34849a2ca2"
 }
