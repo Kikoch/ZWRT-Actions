@@ -281,7 +281,8 @@ jobs:
         assert_y PACKAGE_kmod-zram                          "zram 内核模块缺失（本线诉求）"
         assert_y PACKAGE_zram-swap                          "zram-swap 缺失（本线诉求）"
         assert_y PACKAGE_luci-app-prism                     "Prism 代理控制器缺失（DEFAULT:=n, 必须显式开）"
-        assert_y PACKAGE_kmod-npu-tun                       "NPU TUN 直通驱动缺失 —— Prism 数据面无硬件加速"
+        assert_y PACKAGE_kmod-tun                           "master 已退役 kmod-npu-tun, TUN 直灌 fastpath 在 tun.ko 内"
+        assert_y PACKAGE_kmod-nnp                           "统一 NNP NPU 驱动缺失 —— Prism 数据面无硬件加速"
         assert_y PACKAGE_fwupdate                           "fwupdate 在线升级守护进程缺失"
         assert_y PACKAGE_luci-app-fwupdate                   "luci-app-fwupdate 前端缺失"
         if [ "$DESIGN_ASSERT" = "yes" ]; then
@@ -295,16 +296,17 @@ jobs:
           assert_y PACKAGE_kmod-mt7915e                     "mt76 无线驱动必须 =y —— ALL_KMODS 不能把开机必需驱动踢出镜像"
         fi
 
-        # --- kmod-tun 语义随上游变化（18b484bb 起 npu-tun 改为 metapackage）---
-        ZTE_MK="package/kernel/linux/modules/zte.mk"
-        if grep -qF 'PROVIDES:=kmod-tun' "$ZTE_MK"; then
-          echo "TUN_SEMANTICS=old" >> $GITHUB_ENV
-          assert_not_y PACKAGE_kmod-tun "旧语义: npu-tun 自替 tun.ko, 标准 kmod-tun 必须关闭"
-        elif grep -qF 'DEPENDS:=@TARGET_zte +kmod-tun +kmod-zte-npu' "$ZTE_MK"; then
-          echo "TUN_SEMANTICS=new" >> $GITHUB_ENV
-          assert_y PACKAGE_kmod-tun "新语义: npu-tun 依赖 kmod-tun, fastpath 在 tun.ko 内"
+        # --- master clean-room 主线：kmod-npu-tun 已退役 ---
+        # 286-net-tun-npu-direct-fastpath.patch 把 ndo_xdp_xmit 直灌做进 tun.ko，
+        # Prism 直接绑定 +kmod-tun +TARGET_zte:kmod-nnp（package/kernel/nnp/Makefile）。
+        NNP_MK="package/kernel/nnp/Makefile"
+        PRISM_MK="package/fxfall/luci-app-prism/Makefile"
+        if [ -f "$NNP_MK" ] && grep -qF 'define KernelPackage/nnp' "$NNP_MK" \
+           && [ -f "$PRISM_MK" ] && grep -qF '+kmod-tun +TARGET_zte:kmod-nnp' "$PRISM_MK"; then
+          echo "TUN_SEMANTICS=master-nnp" >> $GITHUB_ENV
+          echo "  ✓ master 语义: Prism 依赖 +kmod-tun +TARGET_zte:kmod-nnp, kmod-npu-tun 已退役"
         else
-          echo "FATAL: 无法识别 kmod-npu-tun 语义（PROVIDES 与 +kmod-tun 依赖都不存在）—— 上游改动需人工复核"
+          echo "FATAL: 无法识别 master 的 TUN/NNP 语义（nnp Makefile 或 Prism 依赖变更）—— 上游改动需人工复核"
           FAILAT=1
         fi
 
@@ -322,7 +324,7 @@ jobs:
         fi
         [ "$FAILAT" -eq 0 ] || exit 1
         echo "=== 配置断言全部通过 ==="
-        grep -E 'CONFIG_TARGET_zte|CONFIG_PACKAGE_(kmod-zram|zram-swap|luci-app-prism|kmod-npu-tun|kmod-tun|kmod-nft-tproxy|kmod-mt7915e|kmod-zte-mt7916-mtwifi|zte-mtwifi-support)' .config | sort
+        grep -E 'CONFIG_TARGET_zte|CONFIG_PACKAGE_(kmod-zram|zram-swap|luci-app-prism|kmod-nnp|kmod-tun|kmod-nft-tproxy|kmod-mt7915e|kmod-zte-mt7916-mtwifi|zte-mtwifi-support)' .config | sort
     - name: Download package
       id: package
       run: |
