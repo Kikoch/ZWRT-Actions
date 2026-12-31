@@ -12,7 +12,7 @@
 #   G7615V2 的分区布局一旦错位, 后果不是"起不来"而是"把原厂校准区写掉"
 #   (parameter tags 的光校准、wlan 的 MT7916 caldata、尾部 BBT)。
 #   那类损失不可逆, 所以必须在构建阶段就拦死, 不能等到刷完发现。
-#   代理层: Prism 必须配 kmod-npu-tun 且标准 kmod-tun 不能回流, 否则
+#   代理层: Prism 必须配 kmod-tun + kmod-nnp (master 已退役 kmod-npu-tun), 否则
 #   Mihomo 的 TUN 走不到 ndo_xdp_xmit, NPU 硬件加速等于白买。
 #
 # 参数全部由 workflow 通过环境变量传给 verify-firmware.sh, 见该文件顶部说明。
@@ -222,28 +222,18 @@ fi
 # ---------------------------------------------------------------
 # 2d. 源码层: Prism 与 NPU TUN 的绑定关系（上游改动会破坏加速路径）
 # ---------------------------------------------------------------
+# master (clean-room 重写主线) 已退役 kmod-npu-tun，Prism 直接绑定
+# +kmod-tun +TARGET_zte:kmod-nnp（286-net-tun-npu-direct-fastpath.patch
+# 把 ndo_xdp_xmit 直灌做进 tun.ko / kmod-nnp）。
 PRISM_MK="$SRC/package/fxfall/luci-app-prism/Makefile"
 if [ -f "$PRISM_MK" ]; then
-  grep -qF 'kmod-npu-tun' "$PRISM_MK" \
-    || fail "Prism 的 DEPENDS 里没有 kmod-npu-tun —— 上游改过绑定, 代理将失去 NPU 直通"
-  grep -qF 'kmod-tun' "$PRISM_MK" \
-    || echo "WARN: Prism Makefile 里看不到 kmod-tun 互斥声明, 请人工复核"
+  grep -qF '+kmod-tun' "$PRISM_MK" \
+    || fail "Prism 的 DEPENDS 里没有 +kmod-tun —— 上游改过绑定, TUN 数据面失效"
+  grep -qF 'kmod-nnp' "$PRISM_MK" \
+    || fail "Prism 的 DEPENDS 里没有 kmod-nnp —— 上游改过绑定, 代理将失去 NPU 直通"
+  echo "  ✓ master 语义: Prism 依赖 +kmod-tun +TARGET_zte:kmod-nnp"
 else
   echo "WARN: 找不到 $PRISM_MK —— 上游可能挪了 Prism 目录"
-fi
-ZTE_MK="$SRC/package/kernel/linux/modules/zte.mk"
-if [ -f "$ZTE_MK" ]; then
-  # 上游 18b484bb 起 npu-tun 从 PROVIDES:=kmod-tun 的 drop-in 改成
-  # 依赖 kmod-tun 的 metapackage；两种语义都要能识别，否则追新会误判为回归。
-  if grep -qF 'PROVIDES:=kmod-tun' "$ZTE_MK"; then
-    echo "  ✓ npu-tun 旧语义: PROVIDES:=kmod-tun（自替 tun.ko）"
-  elif grep -qF 'DEPENDS:=@TARGET_zte +kmod-tun +kmod-zte-npu' "$ZTE_MK"; then
-    echo "  ✓ npu-tun 新语义: metapackage 依赖 kmod-tun（NPU fastpath 在 tun.ko 内）"
-  else
-    fail "kmod-npu-tun 语义无法识别（既无 PROVIDES:=kmod-tun，也无 +kmod-tun +kmod-zte-npu 依赖）—— 上游改动需人工复核"
-  fi
-else
-  echo "WARN: 找不到 $ZTE_MK, 跳过 npu-tun 语义断言"
 fi
 
 # ---------------------------------------------------------------
@@ -302,22 +292,13 @@ if [ -f "$SRC/.config" ]; then
   if ! grep -qx 'CONFIG_PACKAGE_luci-app-prism=y' "$SRC/.config"; then
     fail "luci-app-prism 未开 —— 本线代理方案缺失（DEFAULT:=n, 必须显式勾选）"
   fi
-  if ! grep -qx 'CONFIG_PACKAGE_kmod-npu-tun=y' "$SRC/.config"; then
-    fail "kmod-npu-tun 未开 —— Mihomo TUN 走标准 tun.ko, 拿不到 XDP 直灌与硬件校验和卸载"
+  if ! grep -qx 'CONFIG_PACKAGE_kmod-tun=y' "$SRC/.config"; then
+    fail "kmod-tun 未开 —— master 的 NPU TUN 直灌 fastpath 在 tun.ko 内"
   fi
-  if grep -qF 'DEPENDS:=@TARGET_zte +kmod-tun +kmod-zte-npu' "$ZTE_MK" 2>/dev/null; then
-    # 新语义: kmod-tun 携带 NPU fastpath, 必须随 npu-tun 一起进产物。
-    if ! grep -qx 'CONFIG_PACKAGE_kmod-tun=y' "$SRC/.config"; then
-      fail "kmod-tun 未开 —— 上游 npu-tun 已改为依赖它的 metapackage, 缺它拿不到 NPU fastpath"
-    fi
-    echo "=== 代理数据面断言 (Prism + npu-tun + kmod-tun 新语义) ✓ ==="
-  else
-    # 旧语义: npu-tun 自替 tun.ko, 标准 kmod-tun 回流会脱速。
-    if grep -qx 'CONFIG_PACKAGE_kmod-tun=y' "$SRC/.config"; then
-      fail "标准 kmod-tun 回流 —— 与 npu-tun 互斥, 二者同选会让 TUN 加速失效"
-    fi
-    echo "=== 代理数据面断言 (Prism + npu-tun, 无标准 kmod-tun) ✓ ==="
+  if ! grep -qx 'CONFIG_PACKAGE_kmod-nnp=y' "$SRC/.config"; then
+    fail "kmod-nnp 未开 —— master 统一 NPU 驱动缺失, 拿不到硬件卸载"
   fi
+  echo "=== 代理数据面断言 (Prism + kmod-tun + kmod-nnp) ✓ ===
 fi
 
 # ---------------------------------------------------------------

@@ -6,8 +6,7 @@
 
 # PON 全栈 (光口失效 = 这台机器失去意义)
 # 来源: ZTE_ONU_COMMON_PACKAGES (target/linux/zte/image/pon-onus.mk)
-kmod-zte-npu-pon
-kmod-zte-direct-ge
+kmod-nnp
 zte-pon-tools
 luci-app-zte-pon
 
@@ -50,10 +49,10 @@ wpad-openssl
 
 # 代理: Prism (Mihomo 内核 + NPU TUN 直通, 本线方案)
 # 不列 mihomo —— 核心二进制由 Prism 运行时从 GitHub 拉, 不在固件 manifest 里。
-# 不列 kmod-zte-npu —— 它由 zx279133/target.mk 的 DEFAULT_PACKAGES 带入,
+# 不列 kmod-nnp —— 它由 zx279133/target.mk 的 DEFAULT_PACKAGES 带入,
 #   且 PON 全栈已经依赖它, 列进来等于重复检查。
 luci-app-prism
-kmod-npu-tun
+kmod-tun
 kmod-nft-tproxy
 kmod-nft-socket
 nftables-json
@@ -106,8 +105,7 @@ luci-app-zte-iptv
 zte-iptv-omcproxy
 zte-iptv-msd
 
-# 代理数据面兜底 (18b484bb 起 kmod-npu-tun 依赖 kmod-tun, fastpath 在 tun.ko 内)
-kmod-tun
+# 代理数据面兜底 (18b484bb 起 kmod-tun 依赖 kmod-tun, fastpath 在 tun.ko 内)
 
 # FTTR 下行 OLT 守护进程 (用户裁定: V2 也启用 FTTR)
 # 与上面两个 mesh 包同理, **不是** board profile 带进来的:

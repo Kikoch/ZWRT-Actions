@@ -12,8 +12,7 @@
 # PON 全栈 (光口失效 = 这台机器失去意义)
 # 来源: ZTE_ONU_COMMON_PACKAGES (target/linux/zte/image/pon-onus.mk)
 # F7005MV3 的 profile 就定义在 pon-onus.mk 里, 直接继承这套 DEVICE_PACKAGES。
-kmod-zte-npu-pon
-kmod-zte-direct-ge
+kmod-nnp
 zte-pon-tools
 luci-app-zte-pon
 
@@ -30,7 +29,7 @@ zram-swap
 # 代理: Prism (Mihomo 内核 + NPU TUN 直通)
 # 不列 mihomo —— 核心二进制由 Prism 运行时从 GitHub 拉, 不在固件 manifest 里。
 luci-app-prism
-kmod-npu-tun
+kmod-tun
 kmod-nft-tproxy
 kmod-nft-socket
 nftables-json

@@ -39,7 +39,10 @@ fi
 #     2026-12-11 §七）⇒ 用 default-on 常亮，保证 -n 清空配置后灯也亮。
 #   - 12-11 曾按"用户不需要"删掉该段（cfe3661），代价是 -n 后 WiFi 灯灭；
 #     现随 BOM swap 批次确认一并加回，固件自洽，不依赖 /etc/config 里手工段。
-LEDUD=target/linux/zte/zx279133/base-files/etc/uci-defaults/99-g7615v2-leds
+# master (clean-room 重写主线) 已把各 subtarget 的 base-files 合并到
+# target/linux/zte/base-files；旧 next 的 zx279133/base-files 目录不存在，
+# 若继续写旧路径会 mkdir 出一个不会被打包进固件的死目录。
+LEDUD=target/linux/zte/base-files/etc/uci-defaults/99-g7615v2-leds
 mkdir -p "$(dirname "$LEDUD")"
 {
   printf '#!/bin/sh\n'
@@ -85,25 +88,25 @@ grep -q 'zte,companion-port;' "$DTS" || { echo "FATAL: nppt companion-port missi
 grep -q 'label = "eth0";' "$DTS" || { echo "FATAL: nppt eth0 conduit label missing"; exit 1; }
 echo "[4] DTS: upstream native lan1 fix present (GPIO16 reset + ZX279201 companion + UNI57 conduit)"
 
-# --- 5) SQM SSCH slot 映射：companion lan1 (ZX279201 XMAC3) -> slot 4 ---
-# 2180cdb 时代 2.5G lan1 改挂 companion XMAC3（companion_lan_ndev），
-# 360-npu-qos.patch 的 zx279133_qos_slot() 不认它 ⇒ sqm-npu enabled=0，
-# 当时靠本地改写 360 patch 注入 companion slot 映射（旧 §5）。
-#
-# 2026-12-20 删除本地注入：78e5fc4 起上游 732-sqm-pon-shaper-red-ctrl-q0.patch
-# 已原生实现该功能（hunk3: zx279133_qos_slot_index() 认 companion_lan_ndev；
-# hunk4: zx279133_qos_slot_ndev() 按 4U+primary_xmac_index 返回 companion）。
-# 旧 §5 改写 360 patch 生成的 qos.c，恰好抹掉 732 hunk4 依赖的上下文行
-# `if (slot == 4U && eth->lan_ndev)`，导致 `Hunk #4 FAILED at 226` →
-# `ERROR: target/linux failed to build`（50544645394 / 50575569758 真因）。
-# 现在只做断言：确认上游 732 patch 的 companion 支持还在，pin 回退即 FATAL。
-SQPATCH=target/linux/zte/patches-7.3/732-net-zx279133-sqm-pon-shaper-red-ctrl-q0.patch
-test -f "$SQPATCH" || { echo "FATAL: $SQPATCH missing"; exit 1; }
-grep -q 'rcu_access_pointer(eth->companion_lan_ndev)' "$SQPATCH" \
-  || { echo "FATAL: 732 patch 不含 companion_lan_ndev slot 映射 —— pin 回退到 2180cdb 时代, sqm-npu companion 口会失效"; exit 1; }
-grep -q 'slot == 4U + eth->primary_xmac_index' "$SQPATCH" \
-  || { echo "FATAL: 732 patch 不含 4U+primary_xmac_index companion slot 分支 —— hunk 结构变了, 需人工复核"; exit 1; }
-echo "[5] SQM: 上游 732 patch 已原生映射 companion lan1 -> SSCH slot 4（本地 workaround 已退役）"
+# --- 5) SQM/NPU 架构断言（master clean-room 重写主线）---
+# 旧 next 的 360-npu-qos / 732-sqm-pon-shaper / 406 / 741 补丁体系在 master
+# 已被整体重写为 netfilter flowtable SQM 学习 + 直接 NPU superflow 架构：
+#   317-netfilter-flowtable-sqm-learn.patch           (nf_flow_sqm_* 学习/计量)
+#   320-netfilter-flowtable-direct-npu-superflow.patch (NPU 直通 + SQM 令牌)
+#   736-netfilter-flowtable-stacked-tunnel-gso-sqm.patch (VLAN/PPPoE/tunnel GSO + SQM mark)
+# 旧 §5 的 companion_lan_ndev slot 映射与本地 360 patch 改写已不适用，退役；
+# 改为断言新架构补丁在位，pin 回退即 FATAL。
+SQPATCH=target/linux/zte/patches-7.3/317-netfilter-flowtable-sqm-learn.patch
+SUPERFLOW=target/linux/zte/patches-7.3/320-netfilter-flowtable-direct-npu-superflow.patch
+GSOSQM=target/linux/zte/patches-7.3/736-netfilter-flowtable-stacked-tunnel-gso-sqm.patch
+for p in "$SQPATCH" "$SUPERFLOW" "$GSOSQM"; do
+  test -f "$p" || { echo "FATAL: $p missing —— master SQM/NPU 架构变更, 需人工复核"; exit 1; }
+done
+grep -q 'nf_flow_sqm_qos_token' "$SQPATCH" \
+  || { echo "FATAL: 317 patch 不含 nf_flow_sqm_qos_token —— hunk 结构变了"; exit 1; }
+grep -q 'nf_flow_sqm_should_teardown' "$SUPERFLOW" \
+  || { echo "FATAL: 320 patch 不含 nf_flow_sqm_should_teardown —— hunk 结构变了"; exit 1; }
+echo "[5] SQM: master 新 flowtable SQM/NPU superflow 架构断言通过（旧 732 workaround 已退役）"
 
 # --- 6) 面板 LED：上游 78e5fc46 已原生修正 BOM 丝印交换 ---
 # 上游 DTS 头注释明确 "some BOM batches swap the power/wlan silkscreen
@@ -151,77 +154,17 @@ echo "[6] G7615V2 BOM swap 批次 LED 丝印对齐确认"
 echo "[7] DTS: downstream FTTR 接线由上游 78e5fc46 原生提供，跳过本地 patch"
 
 
-# --- 8) 修复内核 RTNL 断言：741 补丁 TUN 收包路径残留 br_fdb_find_port() ---
-# 上游 406 已提供 RCU 安全的 zx279133_br_fdb_find_port_rcu()（基于
-# ndo_fill_forward_path，无 ASSERT_RTNL），并把 370 引入的调用切了过去；
-# 但 741-net-zx279132-g7615-wan-lan-up-port.patch 在 zx279133-main.c 的
-# TUN 收包路径另留了一处 br_fdb_find_port(ctx->lan_br_dev, dmac, ctx->lan_vid)，
-# 在 __netif_receive_skb_core 的 RCU 上下文触发
-# "RTNL: assertion failed at net/bridge/br_fdb.c (244)" WARN。
-# 修法：把 406 的 RCU 查找函数从 static 提升为模块内可见 + 在 zx279133.h
-# 声明，并把 741 的残留调用切过去；两个 .c 同编进 npu.ko，无需 EXPORT_SYMBOL。
-P406=target/linux/zte/patches-7.3/406-net-zx279133-direct-multiport-wan.patch
-P741=target/linux/zte/patches-7.3/741-net-zx279132-g7615-wan-lan-up-port.patch
-grep -q 'zx279133_br_fdb_find_port_rcu' "$P406" \
-  || { echo "FATAL: $P406 不含 zx279133_br_fdb_find_port_rcu —— pin 变动, 需人工复核"; exit 1; }
-if grep -q 'out_dev = zx279133_br_fdb_find_port_rcu' "$P741"; then
-  echo "[8] RTNL: 上游已原生修复 741 残留调用, 跳过本地改写"
-else
-python3 - "$P406" "$P741" <<'PY'
-import re, sys
-p406, p741 = sys.argv[1], sys.argv[2]
-
-def check_hunks(text, path):
-    cur = None
-    for l in text.splitlines(keepends=True):
-        m = re.match(r'^@@ -(\d+),(\d+) \+(\d+),(\d+) @@', l)
-        if m:
-            if cur: assert cur['o'] == cur['old'] and cur['n'] == cur['new'], (path, cur)
-            cur = {'old': int(m.group(2)), 'new': int(m.group(4)), 'o': 0, 'n': 0}
-            continue
-        if cur is None: continue
-        if l.startswith(('--- ', '+++ ', 'diff ', '---\n')):
-            assert cur['o'] == cur['old'] and cur['n'] == cur['new'], (path, cur)
-            cur = None; continue
-        if l.startswith('+'): cur['n'] += 1
-        elif l.startswith('-'): cur['o'] += 1
-        else: cur['o'] += 1; cur['n'] += 1
-    if cur: assert cur['o'] == cur['old'] and cur['n'] == cur['new'], (path, cur)
-
-s406 = open(p406, encoding='utf-8').read()
-s741 = open(p741, encoding='utf-8').read()
-
-# 1) 406: static -> module-wide within npu.ko
-a = ("+static struct net_device *\n"
-     "+zx279133_br_fdb_find_port_rcu(struct net_device *br_dev,\n")
-b = ("+struct net_device *\n"
-     "+zx279133_br_fdb_find_port_rcu(struct net_device *br_dev,\n")
-assert s406.count(a) == 1, '406 static anchor'
-s406 = s406.replace(a, b, 1)
-
-# 2) 406: declare in zx279133.h (included by zx279133-main.c)
-a = "@@ -9,15 +9,54 @@\n"
-assert s406.count(a) == 1, '406 header hunk anchor'
-s406 = s406.replace(a, "@@ -9,15 +9,57 @@\n", 1)
-a = (" #include \"zx279133-stats.h\"\n"
-     " #include \"zx279133-lan.h\"\n"
-     " #include \"zx279133-qos.h\"\n")
-b = a + ("+\n"
-         "+struct net_device *zx279133_br_fdb_find_port_rcu(struct net_device *br_dev,\n"
-         "+					       const u8 *addr, u16 vid);\n")
-assert s406.count(a) == 1, '406 header include anchor'
-s406 = s406.replace(a, b, 1)
-
-# 3) 741: switch the remaining RTNL-guarded call to RCU-safe lookup
-a = "+		out_dev = br_fdb_find_port(ctx->lan_br_dev, dmac, ctx->lan_vid);\n"
-b = "+		out_dev = zx279133_br_fdb_find_port_rcu(ctx->lan_br_dev, dmac, ctx->lan_vid);\n"
-assert s741.count(a) == 1, '741 caller anchor'
-s741 = s741.replace(a, b, 1)
-
-check_hunks(s406, p406)
-check_hunks(s741, p741)
-open(p406, 'w', encoding='utf-8').write(s406)
-open(p741, 'w', encoding='utf-8').write(s741)
-print('[8] RTNL: switched 741 zx279133-main.c to zx279133_br_fdb_find_port_rcu')
-PY
-fi
+# --- 8) NPU/TUN 直通与 RTNL 断言（master clean-room 重写主线）---
+# 旧 next 的 406-net-zx279133-direct-multiport-wan.patch 与
+# 741-net-zx279132-g7615-wan-lan-up-port.patch 在 master 已不存在；
+# 本脚本曾为 741 的 br_fdb_find_port() RTNL 残留做本地改写，
+# 在新主线（286-net-tun-npu-direct-fastpath.patch + 369-net-bridge-
+# export-fdb-replay-and-stp-rcu.patch）下全部不适用，退役。
+# 改为断言新主线补丁在位，防止 pin 回退到旧 NPU 架构。
+PTUN=target/linux/zte/patches-7.3/286-net-tun-npu-direct-fastpath.patch
+PRCU=target/linux/zte/patches-7.3/369-net-bridge-export-fdb-replay-and-stp-rcu.patch
+for p in "$PTUN" "$PRCU"; do
+  test -f "$p" || { echo "FATAL: $p missing —— master NPU/TUN 架构变更, 需人工复核"; exit 1; }
+done
+grep -q 'ndo_xdp_xmit' "$PTUN"   || { echo "FATAL: 286 patch 不含 ndo_xdp_xmit —— TUN 直通 fastpath 可能丢失"; exit 1; }
+echo "[8] NPU/TUN: master 新 286/369 直通与 RCU 补丁断言通过（旧 741 RTNL workaround 已退役）"
