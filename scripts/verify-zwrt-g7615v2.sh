@@ -298,7 +298,7 @@ if [ -f "$SRC/.config" ]; then
   if ! grep -qx 'CONFIG_PACKAGE_kmod-nnp=y' "$SRC/.config"; then
     fail "kmod-nnp 未开 —— master 统一 NPU 驱动缺失, 拿不到硬件卸载"
   fi
-  echo "=== 代理数据面断言 (Prism + kmod-tun + kmod-nnp) ✓ ===
+  echo "=== 代理数据面断言 (Prism + kmod-tun + kmod-nnp) ✓ ==="
 fi
 
 # ---------------------------------------------------------------
